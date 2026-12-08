@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cortex-demo-app
+  labels:
+    app: cortex-demo-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cortex-demo-app
+  template:
+    metadata:
+      labels:
+        app: cortex-demo-app
+    spec:
+      containers:
+        - name: app
+          # Finding: mutable :latest tag, no resource limits, writable root filesystem.
+          image: image-registry.openshift-image-registry.svc:5000/cortex-demo/cortex-demo-app:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_PASSWORD          # Finding: secret in plain env var
+              value: "Password123!"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080

@@ -1,0 +1,79 @@
+# Clone -> (Cortex scan) -> build & push to the internal registry -> roll the deployment.
+# Uses the Tasks that OpenShift Pipelines ships in the openshift-pipelines namespace.
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: cortex-demo-build
+  namespace: cortex-demo
+spec:
+  params:
+    - name: git-url
+      type: string
+    - name: git-revision
+      type: string
+      default: main
+    - name: image
+      type: string
+      default: image-registry.openshift-image-registry.svc:5000/cortex-demo/cortex-demo-app:latest
+  workspaces:
+    - name: source
+  tasks:
+    - name: clone
+      taskRef:
+        resolver: cluster
+        params:
+          - { name: kind, value: task }
+          - { name: name, value: git-clone }
+          - { name: namespace, value: openshift-pipelines }
+      params:
+        - { name: URL, value: $(params.git-url) }
+        - { name: REVISION, value: $(params.git-revision) }
+      workspaces:
+        - { name: output, workspace: source }
+
+    # Placeholder for the Cortex Cloud CLI scan. Swap the script for the cortexcli
+    # snippet from the Cortex console (Application Security > CI integrations) once the tenant exists.
+    - name: cortex-scan
+      runAfter: [clone]
+      workspaces:
+        - { name: source, workspace: source }
+      taskSpec:
+        workspaces:
+          - name: source
+        steps:
+          - name: scan
+            image: registry.access.redhat.com/ubi9/ubi-minimal
+            workingDir: $(workspaces.source.path)
+            script: |
+              #!/bin/sh
+              echo "Cortex Cloud scan placeholder: repo contents"
+              ls -la app k8s
+
+    - name: build
+      runAfter: [cortex-scan]
+      taskRef:
+        resolver: cluster
+        params:
+          - { name: kind, value: task }
+          - { name: name, value: buildah }
+          - { name: namespace, value: openshift-pipelines }
+      params:
+        - { name: IMAGE, value: $(params.image) }
+        - { name: CONTEXT, value: ./app }
+        - { name: DOCKERFILE, value: ./app/Dockerfile }
+        - { name: TLS_VERIFY, value: "false" }   # internal registry, service-CA cert
+      workspaces:
+        - { name: source, workspace: source }
+
+    - name: rollout
+      runAfter: [build]
+      taskRef:
+        resolver: cluster
+        params:
+          - { name: kind, value: task }
+          - { name: name, value: openshift-client }
+          - { name: namespace, value: openshift-pipelines }
+      params:
+        - name: SCRIPT
+          value: |
+            oc rollout restart deployment/cortex-demo-app -n cortex-demo || echo "deployment not there yet (Argo CD creates it)"

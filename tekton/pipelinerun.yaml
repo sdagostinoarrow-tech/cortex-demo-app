@@ -1,0 +1,20 @@
+# oc create -f tekton/pipelinerun.yaml   (create, not apply: generateName)
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: cortex-demo-build-
+  namespace: cortex-demo
+spec:
+  pipelineRef:
+    name: cortex-demo-build
+  params:
+    - name: git-url
+      value: https://github.com/sdagostinoarrow-tech/cortex-demo-app.git
+  workspaces:
+    - name: source
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 1Gi

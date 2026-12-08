@@ -1,0 +1,11 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: cortex-demo-app
+spec:
+  to:
+    kind: Service
+    name: cortex-demo-app
+  port:
+    targetPort: 8080
+  # Finding: plain HTTP, no TLS termination.

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cortex-demo
+  labels:
+    # Lets the default openshift-gitops Argo CD instance manage this namespace.
+    argocd.argoproj.io/managed-by: openshift-gitops
