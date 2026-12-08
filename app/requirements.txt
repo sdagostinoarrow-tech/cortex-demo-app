@@ -1,6 +1,6 @@
 # Deliberately old, with known CVEs, so SCA has findings. Pinned so the set actually installs together.
 Flask==1.0
-Werkzeug==0.15.3
+Werkzeug==0.15.5              # first 0.15.x that runs on Python 3.8; still has known CVEs
 Jinja2==2.10
 MarkupSafe==1.1.1
 itsdangerous==1.1.0
